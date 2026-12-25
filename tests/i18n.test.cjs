@@ -61,8 +61,8 @@ test('the name is Saigon_Miền Tây alone; neither earlier name is left (26 Nov
 });
 test('markup in a translation is the same markup',()=>{
  const tags=s=>[...s.matchAll(/<[^>]+>|&\w+;/g)].map(m=>m[0]);
- for(const k of ['splash','welcome.title','about.p1','about.contact'])assert.deepEqual(tags(vi[k]),tags(en[k]),k);
- for(const [k,v] of Object.entries(vi))if(!['splash','welcome.title','about.p1','about.contact'].includes(k)&&typeof v==='string')
+ for(const k of ['splash','welcome.title','welcome.walk','about.p1','about.contact'])assert.deepEqual(tags(vi[k]),tags(en[k]),k);
+ for(const [k,v] of Object.entries(vi))if(!['splash','welcome.title','welcome.walk','about.p1','about.contact'].includes(k)&&typeof v==='string')
   assert.doesNotMatch(v,/<[a-z/]/i,`${k} has markup but is set as text`);
 });
 test('every key the page and server use exists, including the built ones',()=>{
