@@ -41,9 +41,11 @@ const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   // Per IP — and a whole workshop can share one. Vietnamese mobile
   // carriers put many subscribers behind the same public address (CGNAT),
-  // so 25 walkers on Viettel can look like a single uploader. 300 leaves
+  // so 25 walkers on Viettel can look like a single uploader. 1000 leaves
   // room for a group session; B2 spend caps still bound real abuse.
-  max: 300,
+  // Every retry counts, so a group on a weak signal needs far more than
+  // one request per sound.
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
   // `code` lets the page say it in its own language (client/i18n.js err.*).

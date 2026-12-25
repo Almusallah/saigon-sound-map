@@ -5,7 +5,7 @@ const page=fs.readFileSync(path.join(__dirname,'../client/index.html'),'utf8');
 const server=fs.readFileSync(path.join(__dirname,'../server/index.js'),'utf8');
 const {vi,en}=I18N.STRINGS;
 const slots=s=>[...String(s).matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
-const SAMPLE={n:3,name:'VENICE',max:8,why:'<why>',place:'Saigon',title:'T',i:2,kb:12,size:'1.20 MB',pct:40,a:2,type:'2g',reason:'R',mb:'7.00',lat:'10.1',lng:'106.7',parts:'P',kind:'K',category:'C'};
+const SAMPLE={n:3,name:'VENICE',max:8,why:'<why>',place:'Saigon',title:'T',i:2,kb:12,size:'1.20 MB',pct:40,a:2,type:'2g',reason:'R',mb:'7.00',m:1500,lat:'10.1',lng:'106.7',parts:'P',kind:'K',category:'C'};
 const render=(lang,key,vars=SAMPLE)=>I18N.make(lang)(key,vars);
 
 test('it opens in Vietnamese; ?lang=en, and only that, switches to English',()=>{

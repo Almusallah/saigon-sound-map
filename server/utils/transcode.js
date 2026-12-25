@@ -25,7 +25,21 @@ function isMp3Buffer(buf) {
   return buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0;
 }
 
+// A group pressing Upload together: 25 conversions at once came to more
+// than the instance's 512 MB. Three at a time, in arrival order. Only the
+// conversion waits here, never the storage: a stalled write must not hold
+// up everyone else's sound.
+const MAX_JOBS = 3;
+let running = 0;
+const waiting = [];
 async function transcodeToMp3(inputBuffer, panFilter = null) {
+  if (running >= MAX_JOBS) await new Promise(resolve => waiting.push(resolve));
+  else running++;
+  try { return await convertToMp3(inputBuffer, panFilter); }
+  finally { const next = waiting.shift(); if (next) next(); else running--; }
+}
+
+async function convertToMp3(inputBuffer, panFilter) {
   const stamp  = uuidv4();
   const tmpIn  = path.join(os.tmpdir(), `tc-in-${stamp}`);
   const tmpOut = path.join(os.tmpdir(), `tc-out-${stamp}.mp3`);

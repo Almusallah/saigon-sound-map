@@ -677,6 +677,9 @@
        marker (.heritage-marker) is intentionally exempt — it should
        always be visible as a landmark pin. */
     body.clustered .marker { display: none; }
+    /* Dropping a pin: a tap on an existing sound, or on the card of one, is
+       a place, not a Play. (!important: Mapbox sets it inline.) */
+    body.pinning :is(.marker, .mapboxgl-popup), body.pinning :is(.marker, .mapboxgl-popup) * { pointer-events: none !important; }
 
     /* ── Heritage / Sound Atlas (interactive doc) ───────────────────── */
     /* ── Welcome modal ──────────────────────────────────────────────── */
@@ -2413,10 +2416,6 @@ window.addEventListener('load', function () {
     map.on('load', boot);
     setTimeout(boot, 8000);
 
-    // Toggle cluster-mode CSS class on the map container so DOM markers
-    // hide at low zoom (where clusters take over) and re-appear on zoom-in.
-    const syncClusteredClass = () =>
-      document.body.classList.toggle('clustered', map.getZoom() < CLUSTER_MAX_ZOOM);
     map.on('zoom', syncClusteredClass);
     // ...and once at startup: without this, no zoom event has fired yet on
     // first paint, so markers and cluster circles render on top of each other.
@@ -2429,23 +2428,34 @@ window.addEventListener('load', function () {
     map.on('preclick', () => { closingTap = !!map.getContainer().querySelector('.mapboxgl-popup'); });
     map.on('click', e => {
       if (closingTap && !pinMode) { closingTap = false; return; }
+      // On a phone a place is set only through "Drop a pin": a tap that
+      // just missed a dot, or the first half of a double-tap zoom, used to
+      // set one silently, and the next recording went there.
+      if (!pinMode && matchMedia('(pointer: coarse)').matches) return;
       if (e.originalEvent.target.closest('.marker') || e.originalEvent.target.closest('.mapboxgl-popup')) return;
       // Canvas-rendered recordings (clusters / lone points) have their own
       // click handlers — don't also drop an upload pin on top of them.
-      try {
+      // (Except while dropping a pin: many sounds share one place.)
+      if (!pinMode) try {
         if (map.queryRenderedFeatures(e.point, { layers: ['cluster-circles', 'single-points', 'single-shapes'] }).length) return;
       } catch {} // layers may not exist yet (style still loading)
       const { lng, lat } = e.lngLat;
-      setUploadLocation(lat, lng);
       if (pinMode) {
         // "Drop a pin" sent the contributor here from the upload form —
-        // take them straight back with the location filled in.
-        pinMode = false;
-        openForm();
+        // take them straight back with the location filled in. After a
+        // moment: a double tap is zooming in, not a place.
+        clearTimeout(pinTimer);
+        pinTimer = setTimeout(() => {
+          if (!pinMode) return;
+          setUploadLocation(lat, lng);
+          openForm();
+        }, 350);
       } else {
+        setUploadLocation(lat, lng);
         toast(mode === 'sound' ? t('map.locationSet.sound') : t('map.locationSet.archive'));
       }
     });
+    map.on('zoomstart', () => clearTimeout(pinTimer));
   }
 
   // ── Load & render ───────────────────────────────────────────────
@@ -2546,6 +2556,15 @@ window.addEventListener('load', function () {
     return ctx.getImageData(0, 0, s, s);
   }
 
+  // Toggle cluster-mode CSS class so DOM markers hide at low zoom, where
+  // clusters take over. Only once the clusters exist: when the map style
+  // never arrives (weak signal) there are none, and hiding the markers too
+  // left an empty map.
+  function syncClusteredClass() {
+    let ready = false;
+    try { ready = !!map.getSource('recordings-source'); } catch {}
+    document.body.classList.toggle('clustered', ready && map.getZoom() < CLUSTER_MAX_ZOOM);
+  }
   // Set up the GeoJSON source + cluster layers once, on map load.
   function setupClusters() {
     if (map.getSource('recordings-source')) return;
@@ -2640,6 +2659,7 @@ window.addEventListener('load', function () {
     // Click cluster to zoom in on it (auto-finds the zoom level that
     // breaks the cluster apart).
     map.on('click', 'cluster-circles', (e) => {
+      if (pinMode) return; // the tap is a place
       const features  = map.queryRenderedFeatures(e.point, { layers: ['cluster-circles'] });
       if (!features.length) return;
       const clusterId = features[0].properties.cluster_id;
@@ -2652,6 +2672,7 @@ window.addEventListener('load', function () {
     // Click a lone recording: ease in past the DOM-marker threshold, then
     // open its popup.
     const openLone = (e) => {
+      if (pinMode) return; // the tap is a place
       const f = e.features && e.features[0];
       if (!f) return;
       const id = f.properties.id;
@@ -2674,6 +2695,7 @@ window.addEventListener('load', function () {
     // the unchanged-payload refresh skip would otherwise leave the source
     // empty forever.
     updateClusterData();
+    syncClusteredClass();
   }
 
   // Push the current `recordings` array into the GeoJSON source. Called
@@ -3014,9 +3036,13 @@ window.addEventListener('load', function () {
   // which would rewrite up to 50 MB at each pause in typing.
   let videoFile = null, videoKept = false; // kept: written to this device's draft store
   const draftFields = ['f-title','f-desc','f-body','f-author','f-category','f-lat','f-lng'];
+  // A take still running, as recorded up to now: if a call or the camera
+  // makes the phone drop the page, this much of it comes back.
+  const takeSoFar = () => (mediaRecorder?.state === 'recording' && recordedChunks.length
+    ? new Blob(recordedChunks, { type: mediaRecorder.mimeType }) : null);
   function draftSnapshot() {
     return { values: Object.fromEntries(draftFields.map(id => [id, $(id).value])),
-      kind: formKind, audio: recordedBlob, file: $('audio-file').files[0] || draftFile,
+      kind: formKind, audio: recordedBlob || takeSoFar(), file: $('audio-file').files[0] || draftFile,
       video: videoFile ? { name: videoFile.name || '', size: videoFile.size } : null,
       photos: photos.slice(), key: draftKey };
   }
@@ -3055,6 +3081,16 @@ window.addEventListener('load', function () {
       } finally { draftWrite = null; }
     })();
   }
+  // What the store gives back is a reference to a file of its own, which
+  // Safari deletes when the draft is saved again (WebKit bug 235687) — as
+  // every upload does first. A copy in memory outlives that.
+  const inMemory = async b => {
+    if (!b) return null;
+    try {
+      const bytes = await b.arrayBuffer();
+      return b.name ? new File([bytes], b.name, { type: b.type }) : new Blob([bytes], { type: b.type });
+    } catch { return b; }
+  };
   const draftLoaded = DraftStore.read().then(async d => {
     if (!d) return;
     if (!draftHasContent(d)) return DraftStore.clear().catch(() => {}); // location-only drafts saved before this rule
@@ -3072,8 +3108,8 @@ window.addEventListener('load', function () {
     draftFields.forEach(id => {
       if (located || (id !== 'f-lat' && id !== 'f-lng')) $(id).value = d.values?.[id] || '';
     });
-    recordedBlob = d.audio || null; draftFile = d.file || null;
-    photos = draftPhotos(d).slice(0, MAX_IMAGES);
+    recordedBlob = await inMemory(d.audio); draftFile = await inMemory(d.file);
+    photos = await Promise.all(draftPhotos(d).slice(0, MAX_IMAGES).map(inMemory));
     draftKey = d.key || draftKey;
     setKind(KINDS[d.kind] ? d.kind : 'sound', true);
     if (recordedBlob) { $('rec-play').disabled = false; say($('rec-status'), 'rec.recovered'); }
@@ -3089,6 +3125,7 @@ window.addEventListener('load', function () {
   // archive: every kind, opening on images. A saved drawing or poem is
   // never hidden behind the recording face.
   async function openForm(fromButton) {
+    setPinMode(false);   // left armed, a later tap on the map would place a sound
     await draftLoaded;
     const content = draftHasContent(draftSnapshot());
     const face = mode === 'archive' || (formKind !== 'sound' && content) ? 'archive' : 'sound';
@@ -3118,7 +3155,8 @@ window.addEventListener('load', function () {
   // recording and photos and may not land before the page is gone.
   const flushDraft = () => {
     // Pending (the typing pause) or still being written with the media.
-    if ((!draftTimer && !draftWrite) || !draftReady) return;
+    // Or a take is running: it is in memory only.
+    if ((!draftTimer && !draftWrite && mediaRecorder?.state !== 'recording') || !draftReady) return;
     const snap = draftSnapshot();
     if (draftHasContent(snap)) DraftStore.saveText({ values: snap.values, kind: snap.kind, key: snap.key });
     void saveDraft();
@@ -3132,7 +3170,7 @@ window.addEventListener('load', function () {
       await new Promise(resolve => { mediaRecorder.addEventListener('stop', resolve, { once: true }); $('rec-stop').click(); });
     }
     resetRecorder(); draftFile = null; clearVideo(); draftKey = newDraftKey();
-    $('upload-form').reset(); $('f-lat').value = ''; $('f-lng').value = ''; clearPhotos(); updateLocStatus();
+    $('upload-form').reset(); clearPlace(); clearPhotos();
     await DraftStore.clear().then(() => { say($('draft-status'), 'draft.discarded'); },
       () => { say($('draft-status'), 'draft.discardFailed'); });
   };
@@ -3340,9 +3378,26 @@ window.addEventListener('load', function () {
   // Location can be set three ways: tapping the map before opening the
   // form, the "Use my location" button, or "Drop a pin" (which closes the
   // form, waits for one map tap, then reopens it).
-  let pinMode = false;
+  // Waiting for the tap that places a pin ("Drop a pin"), and that tap
+  // while it may still turn out to be a double-tap zoom.
+  let pinMode = false, pinTimer = 0;
+  function setPinMode(on) {
+    clearTimeout(pinTimer);
+    pinMode = on;
+    document.body.classList.toggle('pinning', on);
+  }
 
+  // Counts every change of place, so that a slow GPS answer cannot undo
+  // what was chosen or cleared after it was asked for.
+  let placeSeq = 0;
+  function clearPlace() {
+    placeSeq++;
+    $('f-lat').value = ''; $('f-lng').value = '';
+    if (tempMarker) { tempMarker.remove(); tempMarker = null; }
+    updateLocStatus();
+  }
   function setUploadLocation(lat, lng) {
+    placeSeq++;
     $('f-lat').value = lat.toFixed(6);
     $('f-lng').value = lng.toFixed(6);
     const lngLat = [lng, lat];
@@ -3354,6 +3409,7 @@ window.addEventListener('load', function () {
       tempMarker = new mapboxgl.Marker(el).setLngLat(lngLat).addTo(map);
     }
     updateLocStatus();
+    void saveDraft();   // hidden inputs fire no event: keep the place with the take
   }
 
   function updateLocStatus() {
@@ -3372,19 +3428,23 @@ window.addEventListener('load', function () {
   $('loc-gps').onclick = () => {
     if (!navigator.geolocation) { toast(t('loc.noGeo')); return; }
     $('loc-status').textContent = t('loc.locating');
+    const asked = placeSeq;
     navigator.geolocation.getCurrentPosition(
       pos => {
-        const { latitude, longitude } = pos.coords;
+        if (asked !== placeSeq) return;
+        const { latitude, longitude, accuracy } = pos.coords;
         setUploadLocation(latitude, longitude);
+        // Approximate location only, or no satellites yet: usable, but say so.
+        if (accuracy > 100) toast(t('loc.coarse', { m: Math.round(accuracy) }));
         map.flyTo({ center: [longitude, latitude], zoom: Math.max(map.getZoom(), 15) });
       },
-      () => { updateLocStatus(); toast(t('loc.failed')); },
+      () => { if (asked !== placeSeq) return; updateLocStatus(); toast(t('loc.failed')); },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
 
   $('loc-pin').onclick = () => {
-    pinMode = true;
+    setPinMode(true);
     // In the archive the pin goes on its map, not under the list.
     if (mode === 'archive') setPane('map');
     // Hide the overlay WITHOUT closeForm() — that would reset the recorder
@@ -3582,9 +3642,10 @@ window.addEventListener('load', function () {
       const xhr = new XMLHttpRequest();
       window._currentXhr = xhr;
       xhr.open('POST', `${API}/upload`);
-      // 2 min per attempt; a video gets 15 — up to 50 MB over a phone
-      // network, then a minute or more of re-encoding on the server.
-      xhr.timeout = kind === 'video' ? 900000 : 120000;
+      // 5 min per attempt: a 5-minute take on a weak signal, or a group
+      // uploading together and waiting its turn. A video gets 15 — up to
+      // 50 MB, then a minute or more of re-encoding on the server.
+      xhr.timeout = kind === 'video' ? 900000 : 300000;
       // Once a video has gone up, the wait is the server's: say so.
       let sent = false;
       if (kind === 'video') xhr.upload.onload = () => { sent = true; say($('loading-text'), 'up.processingVideo'); };
@@ -3654,12 +3715,11 @@ window.addEventListener('load', function () {
       $('upload-form').reset();
       // reset() leaves hidden inputs as they are: without this, the next
       // take silently reused this one's location (seen on the 14 Jun walk).
-      $('f-lat').value = ''; $('f-lng').value = ''; updateLocStatus();
+      clearPlace();
       clearPhotos();
       say($('draft-status'), null);
       draftKey = newDraftKey();
       await DraftStore.clear().catch(() => { toast(t('up.draftNotCleared')); });
-      if (tempMarker) { tempMarker.remove(); tempMarker = null; }
       // In the archive, show the new entry where it now stands.
       loadRecordings().then(() => {
         const r = mode === 'archive' && newId && recordings.find(x => x.id === newId);
@@ -3677,7 +3737,12 @@ window.addEventListener('load', function () {
 
   // ── Recorder ────────────────────────────────────────────────────
   $('rec-start').onclick = async () => {
+    if ($('rec-start').disabled) return;
     if (recordedBlob && !confirm(t('rec.replace'))) return;
+    // Now, not once the microphone opens: a second tap meanwhile started a
+    // second recorder that nothing could stop, and mixed the two takes.
+    $('rec-start').disabled = true;
+    const again = !!recordedBlob;
     stopRecPreview();
     // A sound or loop still playing from the map would be recorded too.
     soundingPlayers.forEach(p => p._audio.pause());
@@ -3693,7 +3758,9 @@ window.addEventListener('load', function () {
           latency: { ideal: 0 },
         }
       });
-      recordedChunks = []; recordedBlob = null;
+      const chunks = recordedChunks = []; recordedBlob = null;
+      // The place belonged to the take being replaced, maybe streets away.
+      if (again) clearPlace();
       // pick best codec — opus mono ~128 kbps gives small files with great quality
       const mimeType = ['audio/webm;codecs=opus','audio/webm','audio/mp4']
         .find(m => MediaRecorder.isTypeSupported(m));
@@ -3701,7 +3768,7 @@ window.addEventListener('load', function () {
         ...(mimeType ? { mimeType } : {}),
         audioBitsPerSecond: 128000,
       });
-      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
       const rec = mediaRecorder;
       mediaRecorder.onstop = () => {
         holdAwake.rec = false; syncWakeLock();
@@ -3710,9 +3777,12 @@ window.addEventListener('load', function () {
         // Stopped by resetRecorder (published or discarded): keep nothing —
         // the chunks were cleared, so a blob now would be the last second only.
         if (rec.discarded) return;
-        recordedBlob = new Blob(recordedChunks, { type: rec.mimeType });
-        say($('rec-status'), 'rec.done', { kb: (recordedBlob.size / 1024).toFixed(0) });
+        // The phone can end a take by itself (a call): free the buttons.
+        $('rec-start').disabled = false; $('rec-stop').disabled = true;
         $('rec-dot').classList.remove('active');
+        if (!chunks.length) { say($('rec-status'), 'rec.empty'); toast(t('rec.empty')); return; }
+        recordedBlob = new Blob(chunks, { type: rec.mimeType });
+        say($('rec-status'), 'rec.done', { kb: (recordedBlob.size / 1024).toFixed(0) });
         $('rec-play').disabled = false;
         void saveDraft();
       };
@@ -3736,7 +3806,12 @@ window.addEventListener('load', function () {
       $('rec-dot').classList.add('active');
       $('rec-start').disabled = true;
       $('rec-stop').disabled = false;
-    } catch { holdAwake.rec = false; syncWakeLock(); toast(t('rec.denied')); }
+    } catch {
+      holdAwake.rec = false; syncWakeLock();
+      $('rec-start').disabled = false;
+      // Stays under the buttons: a message gone in 3 s left them guessing.
+      say($('rec-status'), 'rec.denied'); toast(t('rec.denied'));
+    }
   };
 
   $('rec-stop').onclick = () => {
@@ -4108,7 +4183,7 @@ window.addEventListener('load', function () {
     // the form keeps its draft and a running take is stopped into it —
     // also when the form was only hidden for "Drop a pin".
     const pinning = pinMode;
-    pinMode = false;
+    setPinMode(false);
     if (pinning || $('form-overlay').classList.contains('open')) closeForm();
     $('about-overlay').classList.remove('open');
     $('heritage-overlay').classList.remove('open');
