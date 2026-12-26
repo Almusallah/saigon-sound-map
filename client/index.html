@@ -1035,7 +1035,7 @@
     @font-face { font-family: 'Baloo 2'; font-weight: 600; font-display: swap; src: url('/fonts/baloo-2-latin-600.woff2') format('woff2'); }
     @font-face { font-family: 'Baloo 2'; font-weight: 600; font-display: swap; src: url('/fonts/baloo-2-vietnamese-600.woff2') format('woff2');
       unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
-    .welcome-overlay:not([data-walk]) :is(.walk-note, .walk-banner),
+    .welcome-overlay:not([data-walk]) :is(.walk-note, .walk-banner, .walk-map),
     .welcome-overlay[data-walk] :is([data-i18n="welcome.p1"], [data-i18n="welcome.p3"], [data-i18n="welcome.p3.archive"]) { display: none; }
     [data-walk] .welcome-card { background: linear-gradient(#dfe0a4, #e6e8c4 45%, #eef1e2); border: 0; border-radius: 18px; color: #14201d; font-family: 'Baloo 2', ui-rounded, system-ui, sans-serif; font-weight: 600; }
     [data-walk] .welcome-card h2 { font-family: inherit; font-weight: 600; font-size: 15px; letter-spacing: .06em; margin-bottom: 6px; color: #14201d; }
@@ -1046,6 +1046,15 @@
     [data-walk] .welcome-card .welcome-hint { font-style: normal; font-size: 12px; letter-spacing: .05em; color: #4b5a52; margin: 14px 0 0; }
     [data-walk] .welcome-close { border: 2px solid #14201d; color: #14201d; }
     [data-walk] .card-lang .header-btn { font-family: inherit; font-size: 13px; }
+    /* The route: a small map in the card; tapping it opens the real one. */
+    .walk-map { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 6px 12px 6px 6px; text-align: left; background: #fbfcf3; border: 2px solid #14201d; border-radius: 14px; color: #2c3a35; font: inherit; font-size: 13.5px; line-height: 1.35; cursor: pointer; }
+    .walk-map svg { flex: 0 0 92px; width: 92px; height: 92px; }
+    .walk-map strong { display: block; font-size: 16.5px; font-weight: 600; color: #bf1b33; }
+    .walk-map strong::after { content: ' →'; }
+    .walk-map:focus-visible { outline: 3px solid #bf1b33; outline-offset: 2px; }
+    .map-wrap > #walk-btn { display: none; }
+    .mapboxgl-ctrl-group #walk-btn { display: flex; align-items: center; justify-content: center; color: #bf1b33; }
+    .mapboxgl-ctrl-group #walk-btn[hidden] { display: none; }
     /* end of the walk card */
 
     /* The archive bar: its name, and List | Map. */
@@ -1274,6 +1283,8 @@
 
   <!-- Satellite / map: moved into the map's control stack by initMap(). -->
   <button type="button" id="style-toggle" class="style-toggle"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><path d="M10 3 2 7l8 4 8-4-8-4ZM2 10l8 4 8-4M2 13l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+  <!-- The walk's route, on its days only; joins the same stack. -->
+  <button type="button" id="walk-btn" class="style-toggle" hidden data-i18n-attr="aria-label:walk.route;title:walk.route" aria-label="Xem lộ trình" title="Xem lộ trình"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.5" cy="15.5" r="2"/><path d="M6.5 15.5h6a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h6"/><path d="m11.5 1.2 2.6 2.3-2.6 2.3"/></svg></button>
 
   <!-- The main button: a new recording on the sound map; anything, in the archive. -->
   <button type="button" class="fab" id="upload-btn"><span class="fab-sound" data-i18n="fab.sound">Bản ghi âm mới</span><span class="fab-archive" data-i18n="fab.archive">Thêm vào kho lưu trữ</span></button>
@@ -1405,6 +1416,15 @@
       <g stroke="#14201d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="2.2" d="M26,19 C29,50 72,48 76,15 M26,137 C27,106 70,106 76,140 M92,16 C95,45 138,43 142,10 M92,141 C93,110 136,110 142,144 M156,9 C159,40 208,45 212,12 M156,145 C157,114 206,109 212,141 M228,14 C231,44 272,50 276,17 M228,141 C229,110 270,103 276,136 M292,18 C295,50 338,56 342,23 M292,136 C293,105 336,98 342,132 M8,20 C60,15 120,12 172,8 C230,12 300,19 352,25 M8,136 C60,141 120,144 172,146 C230,142 300,136 352,130"/><g transform="translate(1.5 -1)"><path transform="translate(21 61) rotate(-0 14 17)" d="M24,6 C18,-1 5,1 6,10 C7,18 24,16 24,25 C24,35 8,36 3,28"/><path transform="translate(55 62) rotate(-1 14 17)" d="M14,2 C4,3 1,14 3,23 C5,33 18,35 23,27 C28,18 26,2 13,3"/><path transform="translate(89 60) rotate(-3 14 17)" d="M3,2 C2,14 1,31 12,32 C23,33 24,16 24,1"/><path transform="translate(124 62) rotate(2 14 17)" d="M3,33 L4,3 L23,31 L24,1"/><path transform="translate(158 61) rotate(2 14 17)" d="M5,2 L4,32 M2,3 C16,1 26,8 25,18 C24,29 12,33 2,32"/><path transform="translate(206 62) rotate(2 14 17)" d="M0,2 L8,32 L15,11 L22,32 L30,1"/><path transform="translate(244 61) rotate(-1 14 17)" d="M1,33 L13,2 L25,32 M6,22 L21,21"/><path transform="translate(277 61) rotate(3 14 17)" d="M4,1 L4,32 L21,31"/><path transform="translate(307 61) rotate(-1 14 17)" d="M4,1 L4,33 M23,2 L5,19 L24,32"/></g></g>
     </svg>
     <p class="walk-note" data-i18n-html="welcome.walk">Buổi soundwalk này là một phần của dự án <em>Tiếng gọi vang bên bờ. Tín hiệu trôi trên kênh</em>, thuộc khuôn khổ Nổ Cái Bùm 2026 – tuần lễ nghệ thuật đương đại độc lập do nghệ sĩ khởi xướng, diễn ra tại nhiều địa điểm ở Việt Nam.</p>
+    <button type="button" class="walk-map" id="walk-map">
+      <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path stroke="#d3203b" stroke-width="3.6" d="M15.1,52.6 16.0,54.1 16.8,56.8 16.5,57.4 15.2,58.6 14.9,59.4 15.9,63.6 18.5,68.6 20.6,70.5 23.6,74.7 24.8,76.1 26.1,78.3 30.7,89.0 37.0,86.3 38.9,85.1 41.8,84.2 42.1,83.3 39.6,73.9 39.8,73.4 46.6,67.9 50.2,64.5 65.1,51.5 66.8,50.2 69.0,47.7 72.0,44.8 72.7,44.0 74.0,41.8 75.1,40.1 75.3,39.6 75.3,38.1 75.4,37.6 78.1,34.2 82.5,26.7 85.1,28.0 86.0,28.1 85.1,28.0 79.3,24.8 78.8,24.5 74.0,19.4 73.2,18.8 70.4,16.9 68.7,16.2 67.3,15.9 66.4,16.0 65.6,16.6 61.5,21.9 60.9,22.0 56.1,19.8 55.3,19.3 55.1,18.4 54.7,18.0 52.3,16.9 47.3,15.1 41.9,13.6 40.3,12.6 36.8,11.5 34.1,11.1 32.7,12.0 30.0,12.2 29.2,12.0 27.7,11.0 18.1,13.6 14.6,14.1 15.1,14.7 15.2,15.4 14.9,17.4 14.6,23.1 14.1,24.8 14.0,27.8 14.3,29.1 14.0,30.2 14.3,31.2 14.6,31.7 15.7,32.4 15.2,37.1 15.4,37.3 16.1,37.6 22.9,39.2 24.0,39.9 24.6,41.0 24.6,41.5 24.4,42.2 23.8,42.8 22.8,45.3 22.7,47.2 15.1,52.6"/>
+        <g stroke="#14201d" stroke-width="2"><path transform="translate(24.1 75.3) rotate(49)" d="M-3.4,-4.2 L2.6,0 L-3.4,4.2"/><path transform="translate(62.9 53.4) rotate(-41)" d="M-3.4,-4.2 L2.6,0 L-3.4,4.2"/><path transform="translate(52.4 17.0) rotate(-156)" d="M-3.4,-4.2 L2.6,0 L-3.4,4.2"/><path transform="translate(15.2 32.1) rotate(32)" d="M-3.4,-4.2 L2.6,0 L-3.4,4.2"/></g>
+        <circle cx="15.1" cy="52.6" r="6" fill="#14201d" stroke="#fbfcf3" stroke-width="2"/>
+        <circle cx="85.1" cy="28.9" r="6" fill="#f6a12c" stroke="#14201d" stroke-width="2"/>
+      </svg>
+      <span><strong data-i18n="walk.route">Xem lộ trình</strong> <span data-i18n="walk.routeInfo">Khoảng 3 km. Bắt đầu và kết thúc tại Ba Danh Homestay, nghỉ uống trà tại Thanh Mousse.</span></span>
+    </button>
     <p data-i18n="welcome.p1">Dự án này khám phá đời sống đô thị thường ngày qua môi trường của thành phố: một môi trường vừa được xây nên, vừa được cảm nhận bằng các giác quan, vừa được lắng nghe qua âm thanh.</p>
     <p class="in-sound" data-i18n="welcome.p2">Bản đồ âm thanh mời bạn chậm lại, lắng nghe và để ý đến những âm thanh luôn đổi thay của vùng đất này. Nhấn vào một chấm tròn để nghe; nhấn nút Bản ghi âm mới để thêm một âm thanh từ nơi bạn đang ở.</p>
     <p class="in-sound" data-i18n="welcome.p3">Ảnh chụp, bức vẽ và bài viết được đưa vào kho lưu trữ, mỗi thứ được đặt vào đúng nơi của nó. Chỉ cần nhấn nút Lưu trữ để mở.</p>
@@ -2396,11 +2416,14 @@ window.addEventListener('load', function () {
         const box = document.createElement('div');
         box.className = 'mapboxgl-ctrl mapboxgl-ctrl-group';
         box.appendChild($('style-toggle'));
+        box.appendChild($('walk-btn'));
         this.box = box;
         return box;
       },
       onRemove() { this.box.remove(); },
     }, 'top-left');
+    $('walk-btn').hidden = !walkOn(Date.now(), location.search);
+    $('walk-btn').onclick = showWalkRoute;
     geolocate.on('error', (e) => {
       toast(t('geo.error'));
     });
@@ -2711,6 +2734,9 @@ window.addEventListener('load', function () {
     map.on('click', 'single-points', openLone);
     map.on('click', 'single-shapes', openLone);
 
+    // Extra to the sounds: whatever happens to it, they stay.
+    try { drawWalkRoute(); } catch (err) { console.warn('walk route:', err); }
+
     ['cluster-circles', 'single-points', 'single-shapes'].forEach(layer => {
       map.on('mouseenter', layer, () => map.getCanvas().style.cursor = 'pointer');
       map.on('mouseleave', layer, () => map.getCanvas().style.cursor = '');
@@ -3012,6 +3038,69 @@ window.addEventListener('load', function () {
   const WALK = { from: Date.parse('2026-12-26T00:00:00+07:00'), to: Date.parse('2026-12-28T00:00:00+07:00') };
   const walkOn = (now, search) => (now >= WALK.from && now < WALK.to) ||
     new URLSearchParams(search).get('walk') === 'preview';
+  // The walk's route: a loop of about 3 km along the lanes, from Ba Danh
+  // Homestay south, then east to the tea break, and back by the north.
+  // Lanes from OpenStreetMap; 150 m north of Ba Danh, missing there, traced.
+  // Drawn under the sounds and without a click handler: a tap on it stays a
+  // tap on the map, so a pin lands and a sound opens as anywhere else.
+  const WALK_LINE = [[106.395353,10.220596],[106.395444,10.220444],[106.395533,10.220166],[106.3955,10.2201],[106.395365,10.219976],[106.395331,10.219892],[106.395443,10.219461],[106.395708,10.218954],[106.39593,10.218754],[106.396242,10.218324],[106.396366,10.218183],[106.396499,10.217963],[106.396977,10.216861],[106.397635,10.217137],[106.397838,10.217257],[106.398139,10.217353],[106.398167,10.217441],[106.39791,10.218412],[106.397926,10.218465],[106.398634,10.219029],[106.399014,10.219375],[106.400563,10.220707],[106.400736,10.220837],[106.400973,10.221094],[106.401287,10.221388],[106.401359,10.221471],[106.401488,10.221705],[106.401609,10.221875],[106.401628,10.221929],[106.401622,10.222082],[106.401637,10.22213],[106.401923,10.222482],[106.402373,10.22325],[106.402643,10.223116],[106.402739,10.223107],[106.402643,10.223116],[106.402043,10.223441],[106.401993,10.223475],[106.401495,10.223992],[106.40141,10.224059],[106.401114,10.224249],[106.400943,10.224321],[106.400798,10.224358],[106.400696,10.224342],[106.40062,10.224287],[106.400193,10.223742],[106.400123,10.223728],[106.399627,10.223953],[106.399541,10.224008],[106.399519,10.224103],[106.399479,10.224143],[106.399232,10.224251],[106.398707,10.224436],[106.398151,10.224593],[106.397978,10.224693],[106.397618,10.224805],[106.397339,10.224847],[106.397184,10.224752],[106.396905,10.224736],[106.396819,10.224757],[106.396669,10.224858],[106.395666,10.224592],[106.395307,10.224545],[106.395353,10.224477],[106.395369,10.224403],[106.395337,10.224203],[106.395306,10.223615],[106.395252,10.223441],[106.395244,10.223138],[106.395274,10.222998],[106.395243,10.222891],[106.395273,10.222785],[106.395303,10.222736],[106.395418,10.222664],[106.395363,10.222186],[106.395383,10.222157],[106.39546,10.222131],[106.396166,10.221971],[106.396281,10.221898],[106.396349,10.221787],[106.396348,10.22173],[106.396319,10.221656],[106.396264,10.221594],[106.396155,10.221339],[106.396144,10.221149],[106.395353,10.220596]];
+  const WALK_STOPS = [
+    { at: [106.395356, 10.220594], icon: 'walk-start', name: 'Ba Danh Homestay', note: 'walk.start', side: 'left' },
+    { at: [106.40265, 10.223027], icon: 'walk-tea',   name: 'Thanh Mousse',     note: 'walk.tea',   side: 'bottom' },
+  ];
+  const walkStops = () => ({ type: 'FeatureCollection', features: WALK_STOPS.map(s => ({
+    type: 'Feature', geometry: { type: 'Point', coordinates: s.at },
+    properties: { icon: s.icon, name: s.name, note: t(s.note), side: s.side } })) });
+  function walkIcon(kind) {
+    const r = 2, w = kind === 'walk-arrow' ? 12 : 26, c = document.createElement('canvas');
+    c.width = c.height = w * r;
+    const x = c.getContext('2d');
+    x.scale(r, r); x.lineCap = x.lineJoin = 'round';
+    if (kind === 'walk-arrow') {
+      x.lineWidth = 2.2; x.strokeStyle = '#14201d'; x.stroke(new Path2D('M4 2.5 8.5 6 4 9.5'));
+    } else {
+      x.beginPath(); x.arc(13, 13, 11.5, 0, 7);
+      x.fillStyle = kind === 'walk-tea' ? '#f6a12c' : '#14201d'; x.fill();
+      x.lineWidth = 2; x.strokeStyle = kind === 'walk-tea' ? '#14201d' : '#fff'; x.stroke();
+      x.lineWidth = 1.8;
+      x.stroke(new Path2D(kind === 'walk-tea'
+        ? 'M8 11h8.5v3.2a3.3 3.3 0 0 1-3.3 3.3h-1.9A3.3 3.3 0 0 1 8 14.2ZM16.5 12h1a1.6 1.6 0 0 1 0 3.2h-1.2M10.6 8.6V7.4M13.8 8.6V7.4'
+        : 'M10 19V7.5M10 8h7l-1.8 2.6L17 13.2h-7'));
+    }
+    return x.getImageData(0, 0, w * r, w * r);
+  }
+  function drawWalkRoute() {
+    if (!walkOn(Date.now(), location.search) || map.getSource('walk-route')) return;
+    ['walk-arrow', 'walk-start', 'walk-tea'].forEach(k => { if (!map.hasImage(k)) map.addImage(k, walkIcon(k), { pixelRatio: 2 }); });
+    map.addSource('walk-route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: WALK_LINE } } });
+    map.addSource('walk-stops', { type: 'geojson', data: walkStops() });
+    const under = 'cluster-circles', round = { 'line-cap': 'round', 'line-join': 'round' };
+    const width = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 12, a, 15, b, 18, c];
+    map.addLayer({ id: 'walk-casing', type: 'line', source: 'walk-route', minzoom: 11, layout: round,
+      paint: { 'line-color': '#fff', 'line-width': width(4, 7, 11), 'line-opacity': .8 } }, under);
+    map.addLayer({ id: 'walk-line', type: 'line', source: 'walk-route', minzoom: 11, layout: round,
+      paint: { 'line-color': '#d3203b', 'line-width': width(2, 3.5, 6), 'line-opacity': .9 } }, under);
+    map.addLayer({ id: 'walk-arrows', type: 'symbol', source: 'walk-route', minzoom: 14,
+      layout: { 'symbol-placement': 'line', 'symbol-spacing': 95, 'icon-image': 'walk-arrow', 'icon-allow-overlap': true, 'icon-ignore-placement': true } }, under);
+    map.addLayer({ id: 'walk-stops', type: 'symbol', source: 'walk-stops', minzoom: 12.5,
+      layout: {
+        'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+        'text-field': ['format', ['get', 'name'], {}, '\n', {}, ['get', 'note'], { 'font-scale': .85 }],
+        'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'], 'text-size': 13, 'text-optional': true,
+        'text-anchor': ['get', 'side'], 'text-justify': ['case', ['==', ['get', 'side'], 'left'], 'left', 'center'],
+        'text-offset': ['case', ['==', ['get', 'side'], 'left'], ['literal', [1.3, 0]], ['literal', [1.7, -1.2]]],
+      },
+      paint: { 'text-color': '#14201d', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } }, under);
+  }
+  function showWalkRoute() {
+    if (!map) return;
+    flyTok++; // a card's flight still waiting gives way
+    setPane('map');
+    const b = new mapboxgl.LngLatBounds();
+    WALK_LINE.forEach(p => b.extend(p));
+    map.fitBounds(b, { padding: { top: 90, bottom: 110, left: 52, right: 84 }, maxZoom: 16, bearing: 0, pitch: 0 });
+  }
+  // end of the walk's route
   function showWelcome() {
     const overlay = $('welcome-overlay');
     if (!overlay) return;
@@ -3035,6 +3124,7 @@ window.addEventListener('load', function () {
     overlay.onclick = e => { if (e.target === overlay) hide(); };
     // Close button
     $('welcome-close').onclick = hide;
+    $('walk-map').onclick = () => { hide(); showWalkRoute(); };
     // Someone changing its language is reading it: no auto-dismiss.
     overlay.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => clearTimeout(autoTimer)));
     // Scroll, wheel, or touchmove dismisses (capture so we catch map drags too)
@@ -4327,6 +4417,7 @@ window.addEventListener('load', function () {
   function relabelMap() {
     if (!map) return;
     try { map.setLanguage(lang); } catch {} // place names; keeps our layers (it reloads sources only)
+    try { map.getSource('walk-stops')?.setData(walkStops()); } catch {}
     const loc = mapLocale();
     try { Object.assign(map._locale, loc); } catch {} // read again when the geolocate state changes
     map.getCanvas().setAttribute('aria-label', loc['Map.Title']);

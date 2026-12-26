@@ -108,7 +108,7 @@ test('the walk opens the welcome card on 26 and 27 December 2026, Vietnam time, 
  const on=require('node:vm').runInNewContext(between(script,'const WALK = {','function showWelcome()')+';(t,q)=>walkOn(Date.parse(t),q||"")',{URLSearchParams,Date});
  for(const [t,want] of [['2026-12-25T23:59:59+07:00',false],['2026-12-26T00:00:00+07:00',true],['2026-12-27T23:59:59+07:00',true],['2026-12-28T00:00:00+07:00',false],['2026-12-25T17:00:00Z',true]])assert.equal(on(t),want,t);
  assert.equal(on('2027-01-10T00:00:00Z','?walk=preview'),true);assert.equal(on('2027-01-10T00:00:00Z','?rec=abc'),false);
- assert.match(page,/\.welcome-overlay:not\(\[data-walk\]\) :is\(\.walk-note, \.walk-banner\)/);
+ assert.match(page,/\.welcome-overlay:not\(\[data-walk\]\) :is\(\.walk-note, \.walk-banner, \.walk-map\)/);
  for(const m of page.matchAll(/url\('\/(fonts\/[^']+)'\)/g))assert.ok(fs.existsSync(path.join(__dirname,'../client',m[1])),m[1]);
 });
 test('the welcome card names the buttons of the interface it opens over',()=>{
@@ -213,4 +213,19 @@ test('without a map, shared links still lead somewhere; a too-old browser is tol
  assert.match(guard,/if \(window\.__mainRan\) return;/);assert.ok(!/=>|\blet\b|\bconst\b/.test(guard),'ES5 only');
  assert.ok(page.indexOf("window.addEventListener('load', function () {")<page.indexOf('mapbox-gl.js"></script>'));
  assert.match(script,/'use strict';\n  window\.__mainRan = true;/);
+});
+test("the walk's route: a closed loop of about 3 km at Ben Tre, under the sounds, only on the walk's days",()=>{
+ const line=JSON.parse(page.match(/const WALK_LINE = (\[\[.*?\]\]);/)[1]);
+ const m=(a,b)=>Math.hypot((a[1]-b[1])*110600,(a[0]-b[0])*109550),L=line.slice(1).map((p,i)=>m(line[i],p));
+ assert.ok(line.every(([lng,lat])=>lng>106.39&&lng<106.41&&lat>10.21&&lat<10.23));
+ assert.ok(m(line[0],line.at(-1))<5,'closed');
+ const km=L.reduce((a,b)=>a+b)/1000; assert.ok(km>2.8&&km<3.2,String(km));
+ const stops=[...page.matchAll(/\{ at: \[([\d.]+), ([\d.]+)\], icon: 'walk-(?:start|tea)'/g)].map(x=>[+x[1],+x[2]]);
+ assert.equal(stops.length,2);
+ for(const s of stops)assert.ok(Math.min(...line.map(p=>m(p,s)))<20,'each stop is on the line');
+ const draw=page.match(/function drawWalkRoute\(\) \{[\s\S]*?\n  \}/)[0];
+ assert.match(draw,/if \(!walkOn\(Date\.now\(\), location\.search\)/);
+ assert.equal((draw.match(/map\.addLayer\(/g)||[]).length,(draw.match(/\}, under\);/g)||[]).length);
+ assert.doesNotMatch(page,/map\.on\('[a-z]+', 'walk-/);
+ assert.match(page,/try \{ drawWalkRoute\(\); \} catch/);
 });

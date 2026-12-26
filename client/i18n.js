@@ -265,6 +265,10 @@
 
     // Welcome
     'welcome.title': 'Welcome to Saigon_Miền&nbsp;Tây',   // HTML
+    'walk.route': 'See the route',
+    'walk.routeInfo': 'About 3 km. Start and finish at Ba Danh Homestay, tea break at Thanh Mousse.',
+    'walk.start': 'Start & finish',
+    'walk.tea': 'Tea break',
     'welcome.walk': 'This sound walk is part of <em>Signals Drifting Through the Canals. Calls Echoing Along the Riverbank</em>, a project presented as part of No Cai Bum 2026, a travelling artist-run contemporary art week in Vietnam.',   // HTML; only on the days of the walk (WALK in index.html)
     'welcome.p1': "This project explores everyday urban life through its built, sensorial and acoustic environment.",
     'welcome.p2': 'The sound map invites slow listening and attention to the changing sonic environments of the region. Tap a dot to listen; tap New recording to add a sound from where you are.',
@@ -573,6 +577,10 @@
     'archive.allLoaded': 'Đã tải hết',
     'archive.empty': 'Không có kết quả phù hợp. Hãy thử địa điểm, loại, danh mục hoặc từ khóa khác.',
     'welcome.title': 'Saigon_Miền&nbsp;Tây',
+    'walk.route': 'Xem lộ trình',
+    'walk.routeInfo': 'Khoảng 3 km. Bắt đầu và kết thúc tại Ba Danh Homestay, nghỉ uống trà tại Thanh Mousse.',
+    'walk.start': 'Bắt đầu & kết thúc',
+    'walk.tea': 'Nghỉ uống trà',
     'welcome.walk': 'Buổi soundwalk này là một phần của dự án <em>Tiếng gọi vang bên bờ. Tín hiệu trôi trên kênh</em>, thuộc khuôn khổ Nổ Cái Bùm 2026 – tuần lễ nghệ thuật đương đại độc lập do nghệ sĩ khởi xướng, diễn ra tại nhiều địa điểm ở Việt Nam.',
     'welcome.p1': 'Dự án này khám phá đời sống đô thị thường ngày qua môi trường của thành phố: một môi trường vừa được xây nên, vừa được cảm nhận bằng các giác quan, vừa được lắng nghe qua âm thanh.',
     'welcome.p2': 'Bản đồ âm thanh mời bạn chậm lại, lắng nghe và để ý đến những âm thanh luôn đổi thay của vùng đất này. Nhấn vào một chấm tròn để nghe; nhấn nút Bản ghi âm mới để thêm một âm thanh từ nơi bạn đang ở.',
