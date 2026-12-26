@@ -265,6 +265,7 @@
 
     // Welcome
     'welcome.title': 'Welcome to Saigon_Miền&nbsp;Tây',   // HTML
+    'welcome.walk': 'This sound walk is part of <em>Signals Drifting Through the Canals. Calls Echoing Along the Riverbank</em>, a project presented as part of No Cai Bum 2026, a travelling artist-run contemporary art week in Vietnam.',   // HTML; only on the days of the walk (WALK in index.html)
     'welcome.p1': "This project explores everyday urban life through its built, sensorial and acoustic environment.",
     'welcome.p2': 'The sound map invites slow listening and attention to the changing sonic environments of the region. Tap a dot to listen; tap New recording to add a sound from where you are.',
     'welcome.p3': 'Photographs, drawings and writing go to the archive, each placed where it belongs — tap Archive to open it.',
@@ -572,6 +573,7 @@
     'archive.allLoaded': 'Đã tải hết',
     'archive.empty': 'Không có kết quả phù hợp. Hãy thử địa điểm, loại, danh mục hoặc từ khóa khác.',
     'welcome.title': 'Saigon_Miền&nbsp;Tây',
+    'welcome.walk': 'Buổi soundwalk này là một phần của dự án <em>Tiếng gọi vang bên bờ. Tín hiệu trôi trên kênh</em>, thuộc khuôn khổ Nổ Cái Bùm 2026 – tuần lễ nghệ thuật đương đại độc lập do nghệ sĩ khởi xướng, diễn ra tại nhiều địa điểm ở Việt Nam.',
     'welcome.p1': 'Dự án này khám phá đời sống đô thị thường ngày qua môi trường của thành phố: một môi trường vừa được xây nên, vừa được cảm nhận bằng các giác quan, vừa được lắng nghe qua âm thanh.',
     'welcome.p2': 'Bản đồ âm thanh mời bạn chậm lại, lắng nghe và để ý đến những âm thanh luôn đổi thay của vùng đất này. Nhấn vào một chấm tròn để nghe; nhấn nút Bản ghi âm mới để thêm một âm thanh từ nơi bạn đang ở.',
     'welcome.p3': 'Ảnh chụp, bức vẽ và bài viết được đưa vào kho lưu trữ, mỗi thứ được đặt vào đúng nơi của nó. Chỉ cần nhấn nút Lưu trữ để mở.',

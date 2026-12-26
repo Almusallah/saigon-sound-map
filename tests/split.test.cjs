@@ -104,6 +104,13 @@ test('every reason a file was left out is shown, in one toast',()=>{
  const f=between(script,'function addPhotos(','function clearPhotos');
  assert.equal((f.match(/toast\(/g)||[]).length,1);
 });
+test('the walk opens the welcome card on 26 and 27 December 2026, Vietnam time, and never after',()=>{
+ const on=require('node:vm').runInNewContext(between(script,'const WALK = {','function showWelcome()')+';(t,q)=>walkOn(Date.parse(t),q||"")',{URLSearchParams,Date});
+ for(const [t,want] of [['2026-12-25T23:59:59+07:00',false],['2026-12-26T00:00:00+07:00',true],['2026-12-27T23:59:59+07:00',true],['2026-12-28T00:00:00+07:00',false],['2026-12-25T17:00:00Z',true]])assert.equal(on(t),want,t);
+ assert.equal(on('2027-01-10T00:00:00Z','?walk=preview'),true);assert.equal(on('2027-01-10T00:00:00Z','?rec=abc'),false);
+ assert.match(page,/\.welcome-overlay:not\(\[data-walk\]\) :is\(\.walk-note, \.walk-banner\)/);
+ for(const m of page.matchAll(/url\('\/(fonts\/[^']+)'\)/g))assert.ok(fs.existsSync(path.join(__dirname,'../client',m[1])),m[1]);
+});
 test('the welcome card names the buttons of the interface it opens over',()=>{
  const I=require('../client/i18n.js');
  for(const lang of ['en','vi'])for(const k of ['welcome.p2.archive','welcome.p3.archive'])assert.ok(I.STRINGS[lang][k],`${lang} ${k}`);
